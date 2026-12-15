@@ -1,0 +1,23 @@
+<section class="card">
+  <h2>Final stats</h2>
+  <p class="muted"><%= game.rounds.count %> <%= "round".pluralize(game.rounds.count) %> played</p>
+
+  <% game.rounds.order(:round_number).includes(:question, answers: [:player, :guesses]).each do |round| %>
+    <div class="round-stats">
+      <h3>Round <%= round.round_number %> — guesser: <%= round.guesser.name %></h3>
+      <p class="question"><%= round.question.body %></p>
+      <ul>
+        <% round.answers.where(skipped: false).each do |answer| %>
+          <li>
+            <strong><%= answer.player.name %></strong>:
+            <blockquote><%= answer.body %></blockquote>
+            <span class="muted">solved in <%= [answer.guesses.size, 1].max %> <%= "guess".pluralize(answer.guesses.size) %></span>
+          </li>
+        <% end %>
+        <% round.answers.where(skipped: true).each do |answer| %>
+          <li><strong><%= answer.player.name %></strong> was skipped</li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+</section>

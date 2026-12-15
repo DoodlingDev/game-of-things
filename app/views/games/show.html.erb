@@ -1,0 +1,16 @@
+<% if @current_player %>
+  <%= turbo_stream_from "board_#{@current_player.id}" %>
+  <%= render "games/board", game: @game, viewer: @current_player %>
+<% else %>
+  <div class="card join-card">
+    <h1><%= @game.name %></h1>
+    <p class="muted">You're not in this game yet.</p>
+    <%= form_with url: join_game_path(@game.code), method: :post do |form| %>
+      <label>
+        Your name
+        <%= form.text_field :player_name, autofocus: true, required: true %>
+      </label>
+      <%= form.submit "Join game" %>
+    <% end %>
+  </div>
+<% end %>

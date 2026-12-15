@@ -1,0 +1,40 @@
+<% solved = round.answers.where.not(solved_at: nil).includes(:player) %>
+<% unsolved = round.unsolved_answers.includes(:player) %>
+<section class="card">
+  <p class="round-label">Round <%= round.round_number %> of the game</p>
+  <h2 class="question"><%= round.question.body %></h2>
+  <p class="muted">Guesser: <strong><%= round.guesser.name %></strong></p>
+
+  <% if viewer.id == round.guesser_id %>
+    <% if unsolved.any? %>
+      <%= form_with url: guess_game_path(game.code), method: :post do |form| %>
+        <p class="muted">Who wrote each answer? Wrong guesses bounce back — keep going until everyone is matched.</p>
+        <% unsolved.each do |answer| %>
+          <div class="guess-row">
+            <blockquote><%= answer.body %></blockquote>
+            <%= form.select "assignments[#{answer.id}]",
+                round.guessable_players.map { |p| [p.name, p.id] },
+                { include_blank: "Who wrote this?" }, required: true %>
+          </div>
+        <% end %>
+        <%= form.submit "Submit guesses" %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <p class="role-badge">The guesser is working out who wrote what…</p>
+  <% end %>
+
+  <p class="progress"><%= solved.count %> of <%= solved.count + unsolved.count %> revealed</p>
+
+  <% if solved.any? %>
+    <ul class="revealed">
+      <% solved.each do |answer| %>
+        <li>
+          <strong><%= answer.player.name %></strong>
+          wrote: <blockquote><%= answer.body %></blockquote>
+          <span class="muted"><%= answer.guesses.size %> <%= "guess".pluralize(answer.guesses.size) %></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

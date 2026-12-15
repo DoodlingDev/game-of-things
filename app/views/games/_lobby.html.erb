@@ -1,0 +1,18 @@
+<section class="card">
+  <h2>Lobby</h2>
+  <p class="muted">Share this link so friends can join: <code><%= game_path(game.code) %></code></p>
+
+  <% if game.players.count < 2 %>
+    <p>Waiting for at least one more player…</p>
+  <% elsif viewer.host? %>
+    <%= form_with url: start_game_path(game.code), method: :post do |form| %>
+      <label>
+        First guesser
+        <%= form.select :guesser_id, game.players.map { |p| [p.name, p.id] }, {} %>
+      </label>
+      <%= form.submit "Start game" %>
+    <% end %>
+  <% else %>
+    <p>Waiting for the host to start the game…</p>
+  <% end %>
+</section>

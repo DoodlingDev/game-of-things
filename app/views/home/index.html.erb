@@ -1,0 +1,30 @@
+<div class="home">
+  <h1>The Game of Things</h1>
+  <p class="tagline">Answer questions about each other. The guesser figures out who wrote what.</p>
+
+  <section class="card">
+    <h2>Start a new game</h2>
+    <%= form_with url: games_path, method: :post do |form| %>
+      <label>
+        Game name
+        <%= form.text_field :game_name, placeholder: "Friday crew", required: true %>
+      </label>
+      <label>
+        Your name
+        <%= form.text_field :player_name, placeholder: "Ada", required: true %>
+      </label>
+      <%= form.submit "Create game" %>
+    <% end %>
+  </section>
+
+  <section class="card">
+    <h2>Join a game</h2>
+    <%= form_with url: join_path, method: :get do |form| %>
+      <label>
+        Game code
+        <%= form.text_field :code, placeholder: "abc123", required: true %>
+      </label>
+      <%= form.submit "Join" %>
+    <% end %>
+  </section>
+</div>

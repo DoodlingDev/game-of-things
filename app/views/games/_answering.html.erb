@@ -1,0 +1,30 @@
+<% answered_ids = round.answers.pluck(:player_id) %>
+<section class="card">
+  <p class="round-label">Round <%= round.round_number %> of the game</p>
+  <h2 class="question"><%= round.question.body %></h2>
+  <p class="muted">Guesser: <strong><%= round.guesser.name %></strong></p>
+
+  <% if viewer.id == round.guesser_id %>
+    <p class="role-badge">You are the guesser. Wait for everyone to answer.</p>
+  <% elsif round.answers.where(skipped: true).exists?(player: viewer) %>
+    <p class="role-badge">You were skipped this round.</p>
+  <% elsif round.answers.exists?(player: viewer) %>
+    <p class="role-badge">Your answer is in. Waiting for the others…</p>
+  <% else %>
+    <%= form_with url: answer_game_path(game.code), method: :post do |form| %>
+      <label>
+        Your secret answer
+        <%= form.text_area :body, rows: 2, required: true %>
+      </label>
+      <%= form.submit "Submit answer" %>
+    <% end %>
+  <% end %>
+
+  <p class="progress"><%= answered_ids.count %> of <%= round.expected_players.count %> answered</p>
+
+  <% if viewer.host? %>
+    <% (round.expected_players.to_a - round.answers.map(&:player)).each do |player| %>
+      <%= button_to "Skip #{player.name}", skip_game_path(game.code), params: { player_id: player.id }, method: :post, class: "btn-skip" %>
+    <% end %>
+  <% end %>
+</section>

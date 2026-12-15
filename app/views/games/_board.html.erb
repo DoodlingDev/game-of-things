@@ -1,0 +1,29 @@
+<% round = game.current_round %>
+<div id="board_<%= viewer.id %>" class="board">
+  <header class="board-header">
+    <div>
+      <h1><%= game.name %></h1>
+      <p class="muted">Game code: <strong><%= game.code %></strong></p>
+    </div>
+    <div class="players">
+      <% game.players.each do |player| %>
+        <span class="chip <%= 'chip--you' if player.id == viewer.id %>">
+          <%= player.name %><%= " (host)" if player.host? %>
+        </span>
+      <% end %>
+    </div>
+    <% if game.playing? && viewer.host? %>
+      <%= button_to "End game", end_game_game_path(game.code), method: :post, class: "btn-end" %>
+    <% end %>
+  </header>
+
+  <% if game.lobby? %>
+    <%= render "games/lobby", game: game, viewer: viewer %>
+  <% elsif game.finished? %>
+    <%= render "games/finished", game: game %>
+  <% elsif round.answering? %>
+    <%= render "games/answering", game: game, round: round, viewer: viewer %>
+  <% else %>
+    <%= render "games/guessing", game: game, round: round, viewer: viewer %>
+  <% end %>
+</div>
