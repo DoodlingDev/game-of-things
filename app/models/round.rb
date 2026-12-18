@@ -57,6 +57,7 @@ class Round < ApplicationRecord
       answer.update!(solved_at: Time.current) if correct
     end
 
+    answers.update_all(tentative_player_id: nil)
     maybe_complete!
   end
 

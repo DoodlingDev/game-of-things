@@ -155,13 +155,13 @@ input[type="submit"]:hover, button:hover { filter: brightness(1.06); }
   font-style: italic;
 }
 
-.revealed {
+.revealed, .watch-list {
   list-style: none;
   padding: 0;
   margin: 12px 0 0;
 }
 
-.revealed li {
+.revealed li, .watch-list li {
   border-top: 1px solid var(--line);
   padding: 10px 0;
 }

@@ -1,7 +1,7 @@
 class GamesController < ApplicationController
   before_action :set_game, except: [:create]
   before_action :require_host, only: [:start, :skip, :end_game]
-  before_action :require_player, only: [:answer, :guess]
+  before_action :require_player, only: [:answer, :guess, :tentative_guess]
 
   def create
     @game = Game.create!(name: params[:game_name].presence || "Game of Things")
@@ -75,6 +75,24 @@ class GamesController < ApplicationController
     round.submit_guesses!(params.require(:assignments).permit!)
     broadcast_game_update
     respond_with_board_update
+  rescue ArgumentError => e
+    redirect_to game_path(@game.code), alert: e.message
+  end
+
+  # Records a guesser's dropdown pick as it happens so every other
+  # player can watch the guess take shape live. Submitting still
+  # commits the picks through #guess.
+  def tentative_guess
+    round = @game.current_round
+    raise ArgumentError, "Only the guesser can guess." unless current_player.id == round.guesser_id
+
+    answer = round.answers.find_by(id: params[:answer_id])
+    if answer && !answer.solved?
+      player = @game.players.find_by(id: params[:player_id]) if params[:player_id].present?
+      answer.update!(tentative_player: player)
+      GameBroadcaster.broadcast(@game, except: current_player)
+    end
+    head :no_content
   rescue ArgumentError => e
     redirect_to game_path(@game.code), alert: e.message
   end

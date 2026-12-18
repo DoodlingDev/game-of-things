@@ -34,8 +34,8 @@ class RealtimeGameSystemTest < ApplicationSystemTestCase
         fill_in "Your secret answer", with: "Grace was here"
         click_button "Submit answer"
 
-        # The only answer needed the round, so Grace now waits as a non-guesser
-        assert_text "The guesser is working out who wrote what"
+        # The only answer needed the round, so Grace now watches the guess
+        assert_selector ".watch-list"
 
         using_session(:ada) do
           assert_text "Grace was here"
@@ -107,6 +107,44 @@ class RealtimeGameSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "the guesser's picks appear on other players' boards live" do
+    Question.create!(body: "Who is most likely to narrate their life?")
+
+    using_session(:ada) do
+      visit root_path
+      fill_in "Game name", with: "Friday crew"
+      fill_in "Your name", with: "Ada"
+      click_button "Create game"
+      assert_text "Lobby"
+      code = Game.last.code
+
+      using_session(:grace) do
+        visit game_path(code)
+        fill_in "Your name", with: "Grace"
+        click_button "Join game"
+
+        using_session(:ada) do
+          select "Ada", from: "First guesser"
+          click_button "Start game"
+        end
+
+        fill_in "Your secret answer", with: "Grace was here"
+        click_button "Submit answer"
+
+        # Grace's board is now the watch view, no picks yet
+        assert_selector ".watch-list"
+        assert_no_selector ".watch-list p"
+
+        using_session(:ada) do
+          find(".guess-row select").select "Grace"
+        end
+
+        # Her board updates as the guesser chooses, before any submit
+        assert_text "Ada thinks Grace gave this response"
+      end
+    end
+  end
+
   test "wrong guesses bounce back and the guesser keeps going, live" do
     Question.create!(body: "Who is most likely to lose a knife fight?")
 
@@ -150,7 +188,7 @@ class RealtimeGameSystemTest < ApplicationSystemTestCase
         fill_in "Your secret answer", with: "Cy was here"
         click_button "Submit answer"
         # Cy's answer completes the round, which flips straight to guessing
-        assert_text "The guesser is working out who wrote what"
+        assert_selector ".watch-list"
       end
 
       using_session(:ada) do

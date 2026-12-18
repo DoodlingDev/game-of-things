@@ -18,14 +18,39 @@ class GuessingPhaseTest < ActionDispatch::IntegrationTest
     assert_equal round.shuffled_unsolved_answers.map(&:id).map(&:to_s), displayed
   end
 
-  test "other players cannot see unresolved answers" do
-    game, _ada, _grace, lin, _round = guessing_round
+  test "other players watch the answers and the guesser's picks, not the authors" do
+    game, ada, grace, lin, round = guessing_round
+    grace_answer = round.answers.find_by(player: grace)
 
     cookies[:player_token] = lin.token
     get game_path(game.code)
 
-    refute_select "body", text: /definitely not me/, visible: :all
-    refute_select "body", text: /zebra sandwich/, visible: :all
+    assert_select "body", text: /definitely not me/
+    assert_select "body", text: /zebra sandwich/
+    assert_select ".watch-list p", count: 0, visible: :all
+
+    cookies[:player_token] = ada.token
+    post tentative_guess_game_path(game.code), params: { answer_id: grace_answer.id, player_id: grace.id }
+
+    cookies[:player_token] = lin.token
+    get game_path(game.code)
+    assert_select "body", text: /Ada thinks Grace gave this response/
+  end
+
+  test "tentative picks are cleared when guesses are submitted" do
+    game, ada, grace, lin, round = guessing_round
+    grace_answer = round.answers.find_by(player: grace)
+    lin_answer = round.answers.find_by(player: lin)
+
+    cookies[:player_token] = ada.token
+    post tentative_guess_game_path(game.code), params: { answer_id: lin_answer.id, player_id: lin.id }
+    post guess_game_path(game.code), params: { assignments: { grace_answer.id => grace.id } }
+
+    cookies[:player_token] = lin.token
+    get game_path(game.code)
+
+    assert_select "body", text: /definitely not me/
+    assert_select ".watch-list p", count: 0, visible: :all
   end
 
   test "a correct guess reveals the answer and author to everyone" do

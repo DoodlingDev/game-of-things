@@ -45,7 +45,7 @@ class AnsweringPhaseTest < ActionDispatch::IntegrationTest
 
     cookies[:player_token] = grace.token
     get game_path(game.code)
-    assert_select "body", text: /The guesser is working out/
+    assert_select ".watch-list"
   end
 
   test "the guesser cannot answer" do

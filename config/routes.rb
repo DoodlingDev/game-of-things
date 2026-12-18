@@ -12,6 +12,7 @@ Rails.application.routes.draw do
       post :answer
       post :skip
       post :guess
+      post :tentative_guess
       post :end_game
     end
   end

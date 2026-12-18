@@ -7,14 +7,17 @@
 
   <% if viewer.id == round.guesser_id %>
     <% if unsolved.any? %>
-      <%= form_with url: guess_game_path(game.code), method: :post do |form| %>
+      <%= form_with url: guess_game_path(game.code), method: :post,
+          data: { controller: "tentative-guess",
+                  tentative_guess_url_value: tentative_guess_game_path(game.code),
+                  action: "change->tentative-guess#change" } do |form| %>
         <p class="muted">Who wrote each answer? Wrong guesses bounce back — keep going until everyone is matched.</p>
         <% unsolved.each do |answer| %>
           <div class="guess-row">
             <blockquote><%= answer.body %></blockquote>
             <%= form.select "assignments[#{answer.id}]",
                 round.guessable_players.map { |p| [p.name, p.id] },
-                { include_blank: "Who wrote this?" }, required: true %>
+                { include_blank: "Who wrote this?", selected: answer.tentative_player_id }, required: true %>
           </div>
         <% end %>
         <%= form.submit "Submit guesses" %>
@@ -23,9 +26,17 @@
   <% else %>
     <% if round.answers.where(skipped: true).exists?(player: viewer) %>
       <p class="role-badge">You were skipped this round.</p>
-    <% else %>
-      <p class="role-badge">The guesser is working out who wrote what…</p>
     <% end %>
+    <ul class="watch-list">
+      <% unsolved.each do |answer| %>
+        <li>
+          <blockquote><%= answer.body %></blockquote>
+          <% if answer.tentative_player %>
+            <p class="muted"><%= round.guesser.name %> thinks <%= answer.tentative_player.name %> gave this response.</p>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
   <% end %>
 
   <p class="progress"><%= solved.count %> of <%= solved.count + unsolved.count %> revealed</p>
