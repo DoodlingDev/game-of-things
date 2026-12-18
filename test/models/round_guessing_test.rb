@@ -61,12 +61,28 @@ class RoundGuessingTest < ActiveSupport::TestCase
     assert_equal [ bo ], round.guessable_players
   end
 
-test "the guesser sees unsolved answers in a stable shuffled order" do
-  displayed = @round.shuffled_unsolved_answers.map(&:id)
+  test "skip_unanswered! skips everyone who has not answered and moves to guessing" do
+    game2 = Game.create!(name: "Other crew")
+    sam = game2.join("Sam")
+    bo = game2.join("Bo")
+    cy = game2.join("Cy")
+    Question.create!(body: "Who forgets their own birthday?")
+    round = game2.start!(guesser: sam)
+    round.answer!(bo, "Cy does")
 
-  assert_equal @round.unsolved_answers.map(&:id).sort, displayed.sort
-  assert_equal displayed, @round.reload.shuffled_unsolved_answers.map(&:id)
-end
+    round.skip_unanswered!
+
+    assert_equal "guessing", round.reload.status
+    assert_equal [ cy ], round.answers.where(skipped: true).map(&:player)
+    assert_equal [ bo ], round.guessable_players
+  end
+
+  test "the guesser sees unsolved answers in a stable shuffled order" do
+    displayed = @round.shuffled_unsolved_answers.map(&:id)
+
+    assert_equal @round.unsolved_answers.map(&:id).sort, displayed.sort
+    assert_equal displayed, @round.reload.shuffled_unsolved_answers.map(&:id)
+  end
 
   test "stats record the number of attempts per answer" do
     @round.submit_guesses!({ @grace_answer.id => @lin.id })

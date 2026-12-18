@@ -67,12 +67,12 @@ class AnsweringPhaseTest < ActionDispatch::IntegrationTest
     assert_equal 1, round.answers.reload.count
   end
 
-  test "the host can skip a player who has not answered" do
+  test "the host can skip straight to guessing, skipping everyone who has not answered" do
     game = Game.create!(name: "Friday crew")
     ada = game.join("Ada")
     grace = game.join("Grace")
     lin = game.join("Lin")
-    game.join("Cy")
+    cy = game.join("Cy")
     Question.create!(body: "Who is most likely to text and drive?")
     round = game.start!(guesser: ada)
 
@@ -80,20 +80,35 @@ class AnsweringPhaseTest < ActionDispatch::IntegrationTest
     post answer_game_path(game.code), params: { body: "one" }
 
     cookies[:player_token] = ada.token
-    post skip_game_path(game.code), params: { player_id: lin.id }
+    post skip_game_path(game.code)
 
-    assert_equal "answering", round.reload.status
+    assert_equal "guessing", round.reload.status
+    assert_equal [ lin, cy ], round.answers.where(skipped: true).map(&:player)
 
     cookies[:player_token] = lin.token
     get game_path(game.code)
     assert_select "body", text: /skipped/i
   end
 
-  test "only the host can skip" do
-    game, _ada, grace, lin, round = started_game(guesser: "Ada")
+  test "only the host sees the single skip to guessing button" do
+    game, ada, grace, _lin, _round = started_game(guesser: "Ada")
+
+    cookies[:player_token] = ada.token
+    get game_path(game.code)
+    assert_select "form.button_to[action=?]", skip_game_path(game.code), count: 1
+    assert_includes response.body, "Skip to guessing"
 
     cookies[:player_token] = grace.token
-    post skip_game_path(game.code), params: { player_id: lin.id }
+    get game_path(game.code)
+    refute_select "form.button_to[action=?]", skip_game_path(game.code)
+    refute_includes response.body, "Skip to guessing"
+  end
+
+  test "only the host can skip" do
+    game, _ada, grace, _lin, round = started_game(guesser: "Ada")
+
+    cookies[:player_token] = grace.token
+    post skip_game_path(game.code)
 
     assert_equal 0, round.answers.reload.count
   end

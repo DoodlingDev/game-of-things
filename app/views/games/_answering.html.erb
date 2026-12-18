@@ -6,8 +6,6 @@
 
   <% if viewer.id == round.guesser_id %>
     <p class="role-badge">You are the guesser. Wait for everyone to answer.</p>
-  <% elsif round.answers.where(skipped: true).exists?(player: viewer) %>
-    <p class="role-badge">You were skipped this round.</p>
   <% elsif round.answers.exists?(player: viewer) %>
     <p class="role-badge">Your answer is in. Waiting for the others…</p>
   <% else %>
@@ -23,8 +21,6 @@
   <p class="progress"><%= answered_ids.count %> of <%= round.expected_players.count %> answered</p>
 
   <% if viewer.host? %>
-    <% (round.expected_players.to_a - round.answers.map(&:player)).each do |player| %>
-      <%= button_to "Skip #{player.name}", skip_game_path(game.code), params: { player_id: player.id }, method: :post, class: "btn-skip" %>
-    <% end %>
+    <%= button_to "Skip to guessing", skip_game_path(game.code), method: :post, class: "btn-skip" %>
   <% end %>
 </section>

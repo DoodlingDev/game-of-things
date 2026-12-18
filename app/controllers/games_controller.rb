@@ -61,9 +61,7 @@ class GamesController < ApplicationController
   end
 
   def skip
-    round = @game.current_round
-    player = @game.players.find(params[:player_id])
-    round.skip!(player)
+    @game.current_round.skip_unanswered!
     broadcast_game_update
     respond_with_board_update
   rescue ArgumentError => e

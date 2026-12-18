@@ -32,6 +32,17 @@ class Round < ApplicationRecord
     maybe_advance_to_guessing!
   end
 
+  # Skips everyone who hasn't answered yet, advancing the round to
+  # guessing. One host action, so the board never reveals who has or
+  # hasn't answered via per-player buttons appearing and disappearing.
+  def skip_unanswered!
+    raise ArgumentError, "round is not accepting answers" unless answering?
+
+    (expected_players.to_a - answers.map(&:player)).each do |player|
+      skip!(player)
+    end
+  end
+
   def submit_guesses!(assignments)
     raise ArgumentError, "round is not being guessed" unless guessing?
 
@@ -53,13 +64,13 @@ class Round < ApplicationRecord
     answers.where(skipped: false, solved_at: nil).order(:id)
   end
 
-# Order the guesser sees unsolved answers in: a shuffle seeded by the
-# round, stable across re-renders but unrelated to submission order,
-# so display order can't leak who wrote what.
-def shuffled_unsolved_answers
-  answers.where(skipped: false, solved_at: nil).includes(:player).order(:id)
-         .shuffle(random: Random.new(id))
-end
+  # Order the guesser sees unsolved answers in: a shuffle seeded by the
+  # round, stable across re-renders but unrelated to submission order,
+  # so display order can't leak who wrote what.
+  def shuffled_unsolved_answers
+    answers.where(skipped: false, solved_at: nil).includes(:player).order(:id)
+           .shuffle(random: Random.new(id))
+  end
 
   def all_solved?
     answers.where(skipped: false).any? && unsolved_answers.empty?

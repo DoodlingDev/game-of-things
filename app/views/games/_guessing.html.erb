@@ -21,7 +21,11 @@
       <% end %>
     <% end %>
   <% else %>
-    <p class="role-badge">The guesser is working out who wrote what…</p>
+    <% if round.answers.where(skipped: true).exists?(player: viewer) %>
+      <p class="role-badge">You were skipped this round.</p>
+    <% else %>
+      <p class="role-badge">The guesser is working out who wrote what…</p>
+    <% end %>
   <% end %>
 
   <p class="progress"><%= solved.count %> of <%= solved.count + unsolved.count %> revealed</p>
