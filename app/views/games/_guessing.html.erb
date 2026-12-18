@@ -1,5 +1,5 @@
 <% solved = round.answers.where.not(solved_at: nil).includes(:player) %>
-<% unsolved = round.unsolved_answers.includes(:player) %>
+<% unsolved = round.shuffled_unsolved_answers %>
 <section class="card">
   <p class="round-label">Round <%= round.round_number %> of the game</p>
   <h2 class="question"><%= round.question.body %></h2>

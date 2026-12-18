@@ -12,6 +12,10 @@ class GuessingPhaseTest < ActionDispatch::IntegrationTest
     refute_select ".guess-row blockquote", text: /Grace/
     refute_select ".guess-row blockquote", text: /Lin/
     assert_equal 2, round.unsolved_answers.count
+
+    # Rows are shown in the shuffled order, not submission order
+    displayed = response.body.scan(/name="assignments\[(\d+)\]"/).flatten
+    assert_equal round.shuffled_unsolved_answers.map(&:id).map(&:to_s), displayed
   end
 
   test "other players cannot see unresolved answers" do

@@ -53,6 +53,14 @@ class Round < ApplicationRecord
     answers.where(skipped: false, solved_at: nil).order(:id)
   end
 
+# Order the guesser sees unsolved answers in: a shuffle seeded by the
+# round, stable across re-renders but unrelated to submission order,
+# so display order can't leak who wrote what.
+def shuffled_unsolved_answers
+  answers.where(skipped: false, solved_at: nil).includes(:player).order(:id)
+         .shuffle(random: Random.new(id))
+end
+
   def all_solved?
     answers.where(skipped: false).any? && unsolved_answers.empty?
   end

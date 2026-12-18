@@ -61,6 +61,13 @@ class RoundGuessingTest < ActiveSupport::TestCase
     assert_equal [ bo ], round.guessable_players
   end
 
+test "the guesser sees unsolved answers in a stable shuffled order" do
+  displayed = @round.shuffled_unsolved_answers.map(&:id)
+
+  assert_equal @round.unsolved_answers.map(&:id).sort, displayed.sort
+  assert_equal displayed, @round.reload.shuffled_unsolved_answers.map(&:id)
+end
+
   test "stats record the number of attempts per answer" do
     @round.submit_guesses!({ @grace_answer.id => @lin.id })
     @round.submit_guesses!({ @grace_answer.id => @grace.id })
