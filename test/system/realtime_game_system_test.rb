@@ -60,6 +60,53 @@ class RealtimeGameSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "a draft answer survives other players' live board updates" do
+    Question.create!(body: "Who is most likely to talk to plants?")
+
+    using_session(:ada) do
+      visit root_path
+      fill_in "Game name", with: "Friday crew"
+      fill_in "Your name", with: "Ada"
+      click_button "Create game"
+      assert_text "Lobby"
+      code = Game.last.code
+
+      using_session(:grace) do
+        visit game_path(code)
+        fill_in "Your name", with: "Grace"
+        click_button "Join game"
+
+        using_session(:cy) do
+          visit game_path(code)
+          fill_in "Your name", with: "Cy"
+          click_button "Join game"
+        end
+
+        using_session(:ada) do
+          select "Ada", from: "First guesser"
+          click_button "Start game"
+        end
+
+        using_session(:grace) do
+          fill_in "Your secret answer", with: "half an answer"
+
+          using_session(:cy) do
+            fill_in "Your secret answer", with: "Cy was here"
+            click_button "Submit answer"
+          end
+
+          # Cy's submit replaces Grace's board live...
+          assert_text "1 of 2 answered"
+          # ...and her half-typed answer survives the replacement
+          assert_equal "half an answer", find("textarea").value
+
+          fill_in "Your secret answer", with: "half an answer, finished"
+          click_button "Submit answer"
+        end
+      end
+    end
+  end
+
   test "wrong guesses bounce back and the guesser keeps going, live" do
     Question.create!(body: "Who is most likely to lose a knife fight?")
 

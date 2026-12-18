@@ -12,7 +12,10 @@
     <%= form_with url: answer_game_path(game.code), method: :post do |form| %>
       <label>
         Your secret answer
-        <%= form.text_area :body, rows: 2, required: true %>
+        <%= form.text_area :body, rows: 2, required: true,
+            data: { controller: "answer-draft",
+                    answer_draft_key_value: "answer-#{round.id}",
+                    action: "input->answer-draft#input" } %>
       </label>
       <%= form.submit "Submit answer" %>
     <% end %>
